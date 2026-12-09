@@ -186,14 +186,21 @@ select{font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:1px
 .opts{display:flex;flex-wrap:wrap;justify-content:center;gap:0 18px;margin-top:8px}
 .opts .sw{min-height:40px;font-size:15px}
 textarea{font:14px/1.4 ui-monospace,monospace;width:100%;min-height:90px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:10px}
+.row button.sharebtn{background:var(--acc);color:#fff}
+.inc{background:var(--acc);color:#fff;padding:14px max(5vw,16px)}
+.inc .wrap{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.inc p{margin:0;font-weight:800;flex:1 1 260px}
+.inc button{background:#fff;color:var(--cink);font-weight:800;padding:0 16px}
+.inc button.no{background:transparent;color:#fff;border:2px solid #fff}
 details summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center}
 </style>
 <main id="v-canzoni" hidden>
+<div class="inc" id="incoming" hidden role="status"></div>
 <section class="band stage"><div class="wrap"><div class="play" id="splay" aria-live="polite"></div></div></section>
 <section class="band"><div class="wrap ed">
   <div class="row">
     <select id="slist" aria-label="Canzone"></select>
-    <button id="snew">Nuova</button><button id="sdup">Duplica</button><button id="sdel">Elimina</button>
+    <button id="snew">Nuova</button><button id="sdup">Duplica</button><button id="sshare" class="sharebtn">Condividi</button><button id="sdel">Elimina</button>
   </div>
   <div class="row">
     <input class="ti" id="stitle" aria-label="Titolo della canzone" maxlength="60">
@@ -207,10 +214,11 @@ details summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;alig
   </div>
   <div class="sheet" id="sheet"></div>
   <details>
-    <summary>Salva o importa una canzone come testo</summary>
-    <p class="note">Le canzoni restano salvate su questo dispositivo. Per spostarle su un altro, copia il codice e incollalo nell'app dall'altra parte.</p>
+    <summary>Copia o importa una canzone come testo</summary>
+    <p class="note">Le canzoni restano salvate su questo dispositivo. Per mandarle a qualcuno usa «Condividi»; per spostarle tu, copia il codice e incollalo qui nell'altra app. Qui puoi incollare anche un link ricevuto.</p>
     <div class="row" style="margin:8px 0"><button id="sexp">Copia il codice di questa canzone</button><span class="note" id="sexpmsg"></span></div>
-    <textarea id="simp" placeholder="Incolla qui il codice di una canzone"></textarea>
+    <div class="row" id="sharebox" hidden style="margin:8px 0"><span class="note" id="sharemsg"></span></div>
+    <textarea id="simp" placeholder="Incolla qui il codice o il link di una canzone"></textarea>
     <div class="row" style="margin-top:8px"><button id="simpb">Importa come nuova canzone</button><span class="note" id="simpmsg"></span></div>
   </details>
 </div></section>
@@ -430,9 +438,9 @@ const secs=s=>s.notes.reduce((a,x)=>a+x.b,0)*60/s.bpm;
 function songIdle(msg=''){
   if(G.mode==='song'&&G.st!=='idle')return;
   const s=cs(),pl=!!prev.bus;splay.classList.remove('good');
-  splay.innerHTML=`<div class="ptop"><span>Canzone</span><span>${s.notes.length} note · ${s.bpm} bpm</span></div>
+  splay.innerHTML=`<div class="ptop"><span>Canzone</span><span>${s.notes.length===1?'1 nota':s.notes.length+' note'} · ${s.bpm} bpm</span></div>
   <div class="big" style="font-size:clamp(32px,7vw,46px);margin-top:10px">${esc(s.title||'Senza titolo')}</div>
-  <p class="bsub" style="margin:6px 0 0">${s.notes.length?`Dura circa ${Math.round(secs(s))} secondi.`:'Aggiungi le note qui sotto.'}</p>
+  <p class="bsub" style="margin:6px 0 0">${s.notes.length?`Dura circa ${Math.max(1,Math.round(secs(s)))} ${Math.round(secs(s))>1?'secondi':'secondo'}.`:'Aggiungi le note qui sotto.'}</p>
   ${msg?`<p class="bsub" style="color:var(--ko)">${msg}</p>`:''}
   <div class="opts">
     <label class="sw"><input type="checkbox" data-ss="show"${ss.show?' checked':''}> Diteggiature</label>
@@ -493,12 +501,45 @@ $('stool').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(
 });
 const code=s=>JSON.stringify({titolo:s.title,bpm:s.bpm,note:s.notes.map(x=>x.b===1?x.id:x.id+':'+x.b).join(' ')});
 $('sexp').addEventListener('click',async()=>{const t=code(cs());try{await navigator.clipboard.writeText(t);$('sexpmsg').textContent='Copiato.'}catch(e){$('simp').value=t;$('simp').select();$('sexpmsg').textContent='Non riesco a copiare da qui: il codice è nel riquadro sotto, selezionato.'}});
+const b64e=t=>btoa(unescape(encodeURIComponent(t))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const b64d=t=>decodeURIComponent(escape(atob(t.replace(/-/g,'+').replace(/_/g,'/'))));
+function parseSong(txt){
+  txt=String(txt||'').trim();const m=txt.match(/canzone=([A-Za-z0-9_-]+)/);let o;
+  if(m)o=JSON.parse(b64d(m[1]));else{const j=txt.match(/\{[\s\S]*\}/);if(!j)throw 0;o=JSON.parse(j[0])}
+  const notes=String(o.note||'').trim().split(/\s+/).filter(Boolean).map(t=>{const[a,b]=t.split(':');if(!byId(a))throw 0;const v=b?+b:1;if(!(v>0&&v<=16))throw 0;return{id:a,b:v}});
+  if(!notes.length||notes.length>2000)throw 0;
+  return{title:String(o.titolo||'Canzone ricevuta').slice(0,60),bpm:Math.min(200,Math.max(40,Math.round(+o.bpm)||90)),notes};
+}
+const same=(a,b)=>a.title===b.title&&a.bpm===b.bpm&&JSON.stringify(a.notes)===JSON.stringify(b.notes);
+function addSong(x){const ex=songs.find(s=>same(s,x));if(ex){ss.cur=ex.id;sel=-1;renderSongs();return false}
+  const s={id:Date.now().toString(36),...x};songs.push(s);ss.cur=s.id;sel=-1;undo=[];renderSongs();return true}
 $('simpb').addEventListener('click',()=>{
-  try{const o=JSON.parse($('simp').value);const notes=String(o.note||'').trim().split(/\s+/).filter(Boolean).map(t=>{const[a,b]=t.split(':');if(!byId(a))throw 0;const v=b?+b:1;if(!(v>0&&v<=16))throw 0;return{id:a,b:v}});
-    const s={id:Date.now().toString(36),title:String(o.titolo||'Canzone importata').slice(0,60),bpm:Math.min(200,Math.max(40,+o.bpm||90)),notes};
-    songs.push(s);ss.cur=s.id;sel=-1;undo=[];$('simp').value='';$('simpmsg').textContent='Importata.';renderSongs()}
+  try{const x=parseSong($('simp').value);const nw=addSong(x);$('simp').value='';$('simpmsg').textContent=nw?'Importata.':'Questa canzone c\'era già: te l\'ho aperta.'}
   catch(e){$('simpmsg').textContent='Codice non valido: controlla di averlo incollato tutto.'}
 });
+const hosted=!/claude/.test(location.hostname)&&/^https?:$/.test(location.protocol);
+function shareText(s){
+  const link=hosted?location.origin+location.pathname+'?canzone='+b64e(code(s)):'';
+  return `«${s.title||'Canzone'}» per ocarina a 12 fori (${s.notes.length} note).`+(link?`\nAprila nell'app: ${link}`:'')+`\n\nSe il link non si apre nell'app: Canzoni › Copia o importa › incolla questo codice.\n${code(s)}`;
+}
+$('sshare').addEventListener('click',async()=>{
+  const s=cs();if(!s.notes.length){$('sharebox').hidden=false;$('sharemsg').textContent='La canzone è vuota: aggiungi qualche nota prima di condividerla.';return}
+  const t=shareText(s);
+  if(hosted&&navigator.share){try{await navigator.share({title:s.title||'Canzone',text:t});return}catch(e){if(e&&e.name==='AbortError')return}}
+  try{await navigator.clipboard.writeText(t);$('sharebox').hidden=false;$('sharemsg').textContent='Messaggio copiato: incollalo in WhatsApp, in una mail o dove vuoi.'+(hosted?'':' Da qui c\'è solo il codice; dall\'app installata il messaggio contiene anche un link.')}
+  catch(e){document.querySelector('#v-canzoni details').open=true;$('simp').value=t;$('simp').select();$('sharebox').hidden=false;$('sharemsg').textContent='Non riesco a copiare da qui: il messaggio è nel riquadro sotto, selezionato. Copialo tu.'}
+});
+function incoming(){
+  let raw='';try{raw=new URLSearchParams(location.search).get('canzone')||''}catch(e){}
+  if(!raw)return;
+  try{history.replaceState(null,'',location.pathname+location.hash)}catch(e){}
+  const box=$('incoming');let x;
+  try{x=parseSong('canzone='+raw)}catch(e){box.hidden=false;box.innerHTML='<div class="wrap"><p>Il link della canzone è incompleto o danneggiato. Chiedi a chi te l\'ha mandato di copiarti il codice.</p><button class="no" data-in="no">Chiudi</button></div>';show('canzoni');return}
+  box.hidden=false;
+  box.innerHTML=`<div class="wrap"><p>Ti hanno mandato «${esc(x.title)}», ${x.notes.length} note. La aggiungo alle tue canzoni?</p><button data-in="yes">Aggiungi</button><button class="no" data-in="no">No, grazie</button></div>`;
+  box.onclick=e=>{const b=e.target.closest('[data-in]');if(!b)return;if(b.dataset.in==='yes')addSong(x);box.hidden=true;box.innerHTML=''};
+  show('canzoni');
+}
 document.addEventListener('change',e=>{const k=e.target.dataset?.ss;if(k){ss[k]=e.target.checked;saveSongs()}});
 
 /* ---------- viste ---------- */
@@ -563,6 +604,7 @@ document.addEventListener('keydown',e=>{
 const h0=location.hash.slice(1);
 renderCtl();renderGrid();renderSongs();gen();setTimer();gIdle();
 if(['gioco','canzoni','tavola'].includes(h0))show(h0);
+incoming();
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
