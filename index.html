@@ -605,7 +605,7 @@ const h0=location.hash.slice(1);
 renderCtl();renderGrid();renderSongs();gen();setTimer();gIdle();
 if(['gioco','canzoni','tavola'].includes(h0))show(h0);
 incoming();
-if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname))navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
 }
 </script>
 </body>
