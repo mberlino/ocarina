@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Allenatore ocarina 12 fori</title>
+<meta name="claude:search" content="Allenatore per ocarina a 12 fori in Do: genera note casuali con la diteggiatura di ognuna, che si può nascondere, e fa ascoltare il suono di riferimento. Include un gioco a tempo in cui le note compaiono una dopo l'altra per un tempo scelto, con verifica facoltativa tramite microfono e punteggio finale. Schemi dell'ocarina blu con fori neri chiusi e bianchi aperti, tavola delle diteggiature modificabile. Simile a flashcard musicali o a un esercizio di lettura a prima vista.">
+<meta name="theme-color" content="#3a2a7a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ocarina">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: allegro, da sala prove; chiaro come un leggio.
+   IDEA: le schede di diteggiatura dei tutorial, girate come flashcard e lanciate a tempo.
+   PICTURE: le ocarine blu con i fori, grandi, al centro della banda viola.
+   COLOUR e TYPE: bianco, viola pieno sulla banda, blu ocarina, arancio come accento; Nunito tonda.
+   LAYOUT: titolo e schede in alto, banda con le note, controlli sotto, poi la tavola. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1020);--ink:light-dark(#111832,#eef1ff);--mute:light-dark(#566086,#a3add0);--band:light-dark(#3a2a7a,#1b1440);--card:#eceaf3;--cink:#111832;--cmute:#5b5f78;--oc:#2f63ff;--acc:#ff7438;--ok:#1f9d55;--ko:#e0433a;--soft:light-dark(#eef0fb,#1d2647);--line:light-dark(#e1e6f5,#2a3459)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,ui-rounded,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,4vw,48px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+button{font:inherit;cursor:pointer;min-height:44px;border-radius:12px;border:0}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header h1{font-size:clamp(28px,4.4vw,44px);line-height:1.05;margin:0 0 6px;font-weight:900;text-wrap:balance}
+header p{margin:0;color:var(--mute);max-width:66ch}
+kbd{font:inherit;font-weight:800;border:1px solid var(--line);border-bottom-width:3px;border-radius:6px;padding:0 6px}
+.nav{display:flex;gap:6px;margin-top:16px;flex-wrap:wrap}
+.nav button{background:var(--soft);color:var(--ink);font-weight:800;padding:0 16px;flex:1 1 auto}
+.nav button[aria-current=true]{background:var(--band);color:#fff}
+</style>
+<header class="band" style="padding-bottom:16px"><div class="wrap">
+  <h1>Allenatore per ocarina a 12 fori</h1>
+  <p id="hint">Premi <kbd>Spazio</kbd> o «Nuove note», suona quello che esce e controlla con la diteggiatura o con il suono di riferimento. <kbd>M</kbd> mostra o nasconde le diteggiature.</p>
+  <nav class="nav" aria-label="Sezioni">
+    <button data-v="libero" aria-current="true">Esercizio</button>
+    <button data-v="gioco">Gioco a tempo</button>
+    <button data-v="tavola">Tavola</button>
+  </nav>
+</div></header>
+
+<style>
+.stage{background:var(--band);color:#fff}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:14px}
+.nc{background:var(--card);color:var(--cink);border-radius:20px;padding:14px 14px 12px;position:relative;box-shadow:0 10px 0 rgba(0,0,0,.16);animation:pop .28s ease-out both;text-align:center}
+@keyframes pop{from{transform:translateY(8px);opacity:0}}
+.nc h3{margin:0;font-size:48px;line-height:1;font-weight:800}
+.nc h3 small{display:block;font-size:14px;font-weight:700;color:var(--cmute);margin-top:4px;min-height:1.3em}
+.ix{position:absolute;top:12px;left:16px;font-weight:900;color:var(--acc);font-size:18px}
+.dg{position:relative;margin:6px 0 10px;aspect-ratio:456/358}
+.oc{width:100%;height:100%;display:block;overflow:visible}
+.bd{fill:var(--oc);stroke:#0a1640;stroke-width:4;stroke-linejoin:round}
+.h{stroke:#000;stroke-width:3.5}.h.s{stroke-width:2.5}.cl{fill:#000}.op{fill:#fff}
+.hit{fill:transparent;pointer-events:none}
+.rv{display:none;position:absolute;inset:0;width:100%;background:#dcd9e8;color:var(--cink);font-weight:800;border:2px dashed #b9b4cc}
+.hid .oc{visibility:hidden}.hid .rv{display:block}
+.pl{width:100%;background:#fff;color:var(--cink);font-weight:800}
+.pl:hover{background:var(--acc);color:#fff}
+.empty{color:#fff;opacity:.85;font-weight:700;padding:30px 0}
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:18px 28px;align-items:start}
+.go{background:var(--acc);color:#fff;font-weight:900;font-size:20px;padding:0 26px;min-height:56px;width:100%}
+.go:active{transform:translateY(2px)}
+.grp h2{font-size:15px;margin:0 0 8px;font-weight:800}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button,.chip{background:var(--soft);color:var(--ink);font-weight:700;padding:0 14px}
+.seg button[aria-pressed=true],.chip[aria-pressed=true]{background:var(--oc);color:#fff}
+.sw{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:700}
+.sw input{width:22px;height:22px;accent-color:var(--oc);flex:none}
+select{font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{min-width:44px}
+.pre{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.pre button{background:none;color:var(--mute);font-weight:700;text-decoration:underline;padding:0 6px}
+</style>
+<main id="v-libero">
+<section class="band stage" aria-live="polite"><div class="wrap"><div class="notes" id="notes"></div></div></section>
+<section class="band"><div class="wrap ctl">
+  <div class="grp">
+    <button class="go" id="go">Nuove note</button>
+    <label class="sw"><input type="checkbox" id="show"> Mostra le diteggiature</label>
+    <label class="sw"><input type="checkbox" id="auto"> Suona le note appena escono</label>
+  </div>
+  <div class="grp">
+    <h2>Quante note per volta</h2>
+    <div class="seg" id="count"></div>
+    <h2 style="margin-top:14px">Nuove note in automatico</h2>
+    <select id="adv" aria-label="Avanzamento automatico">
+      <option value="0">No, solo a mano</option><option value="3">Ogni 3 secondi</option>
+      <option value="5">Ogni 5 secondi</option><option value="8">Ogni 8 secondi</option><option value="12">Ogni 12 secondi</option>
+    </select>
+  </div>
+  <div class="grp"><h2>Nomi delle note</h2><div class="seg names"></div></div>
+  <div class="grp" style="grid-column:1/-1">
+    <h2>Note da estrarre (valgono anche per il gioco)</h2>
+    <div class="chips pool"></div>
+    <div class="pre"><button data-pre="base">Do–Do (ottava base)</button><button data-pre="mid">Do–Fa acuto (senza sottofori)</button><button data-pre="all">Tutte</button></div>
+  </div>
+</div></section>
+</main>
+
+<style>
+.play{max-width:520px;margin:0 auto;background:var(--card);color:var(--cink);border-radius:24px;padding:18px 20px 20px;box-shadow:0 12px 0 rgba(0,0,0,.18);text-align:center;position:relative}
+.ptop{display:flex;justify-content:space-between;align-items:center;font-weight:800;color:var(--cmute);min-height:28px}
+.ptop b{color:var(--acc);font-size:20px}
+.big{font-size:clamp(72px,18vw,110px);line-height:1;font-weight:900;margin:4px 0 0}
+.bsub{font-weight:700;color:var(--cmute);min-height:1.4em}
+.pdg{aspect-ratio:456/358;max-width:400px;margin:8px auto 12px;position:relative}
+.pdg .ph{position:absolute;inset:8% 4%;border:3px dashed #b9b4cc;border-radius:22px;display:grid;place-items:center;font-weight:800;color:var(--cmute)}
+.bar{height:14px;border-radius:7px;background:#d6d2e4;overflow:hidden}
+.bar i{display:block;height:100%;width:100%;background:var(--acc);transform-origin:left;border-radius:7px}
+.tun{display:flex;justify-content:center;gap:10px;align-items:center;margin-top:12px;font-weight:800;min-height:32px}
+.tun .ok{color:var(--ok)}.tun .dot{width:14px;height:14px;border-radius:50%;background:#c7c2d8}
+.play.good{box-shadow:0 12px 0 var(--ok)}
+.cd{font-size:120px;font-weight:900;line-height:1;padding:60px 0;color:var(--band)}
+.pbtn{display:flex;gap:8px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+.pbtn button{background:#fff;color:var(--cink);font-weight:800;padding:0 18px}
+.pbtn .main{background:var(--acc);color:#fff}
+.score{font-size:clamp(40px,8vw,64px);font-weight:900;line-height:1;margin:6px 0}
+.res{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,120px),1fr));gap:10px;margin-top:14px;text-align:center}
+.rc{background:#fff;border-radius:16px;padding:8px 8px 6px;border:3px solid transparent}
+.rc b{font-size:26px;font-weight:900;display:block;line-height:1.1}
+.rc.y{border-color:var(--ok)}.rc.n{border-color:var(--ko)}
+.rc button{width:100%;min-height:36px;margin-top:4px;background:var(--soft);color:var(--cink);font-weight:800;font-size:14px}
+.rc.y button{background:var(--ok);color:#fff}.rc.n button{background:var(--ko);color:#fff}
+.gset label.num{display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:800;margin-bottom:6px}
+.gset input[type=range]{width:100%;accent-color:var(--oc);height:32px}
+.note{font-size:14px;color:var(--mute);margin:6px 0 0}
+</style>
+<main id="v-gioco" hidden>
+<section class="band stage"><div class="wrap"><div class="play" id="play" aria-live="polite"></div></div></section>
+<section class="band"><div class="wrap ctl gset">
+  <div class="grp">
+    <label class="num" for="gn">Numero di note <output id="gnv"></output></label>
+    <input type="range" id="gn" min="3" max="40" step="1">
+    <label class="num" for="gd" style="margin-top:12px">Tempo per nota <output id="gdv"></output></label>
+    <input type="range" id="gd" min="0.5" max="10" step="0.5">
+  </div>
+  <div class="grp">
+    <label class="sw"><input type="checkbox" id="gshow"> Mostra le diteggiature</label>
+    <label class="sw"><input type="checkbox" id="gnext"> Anticipa la nota successiva</label>
+    <label class="sw"><input type="checkbox" id="gref"> Suona la nota all'inizio</label>
+    <label class="sw"><input type="checkbox" id="gmic"> Verifica con il microfono</label>
+    <p class="note" id="micnote">Il microfono riconosce da solo se hai preso la nota. Senza microfono, alla fine segni tu le note giuste.</p>
+  </div>
+  <div class="grp"><h2>Nomi delle note</h2><div class="seg names"></div>
+    <h2 style="margin-top:14px">Record</h2><p class="note" id="best" style="margin:0"></p></div>
+  <div class="grp" style="grid-column:1/-1">
+    <h2>Note da estrarre</h2>
+    <div class="chips pool"></div>
+    <div class="pre"><button data-pre="base">Do–Do (ottava base)</button><button data-pre="mid">Do–Fa acuto (senza sottofori)</button><button data-pre="all">Tutte</button></div>
+  </div>
+</div></section>
+</main>
+
+<style>
+.tab h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 6px;font-weight:900}
+.tab p{color:var(--mute);margin:0 0 6px;max-width:72ch}
+.tbar{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 18px}
+.tbar button{background:var(--soft);color:var(--ink);font-weight:800;padding:0 16px}
+.tbar button[aria-pressed=true]{background:var(--acc);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,160px),1fr));gap:12px}
+.cell{border:1px solid var(--line);border-radius:16px;padding:10px 12px;background:var(--card);color:var(--cink);text-align:center}
+.cell b{font-size:24px;font-weight:800}.cell span{color:var(--cmute);font-size:14px;margin-left:6px}
+.cell .mod{color:var(--acc);font-weight:800}
+.edit .hit{pointer-events:auto;cursor:pointer}.edit .cell{border-color:var(--acc)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute);margin-top:16px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:5px;border:1.5px solid #000}
+</style>
+<main id="v-tavola" hidden>
+<section class="band tab"><div class="wrap" id="tabwrap">
+  <h2>Tavola delle diteggiature</h2>
+  <p>Ocarina vista dall'alto, con il bocchino in basso. I quattro fori grandi a sinistra sono della mano sinistra, i quattro a destra della mano destra. I due fori piccoli sono i sottofori e i due cerchi fuori dal corpo sono i pollici.</p>
+  <p>Sono le diteggiature standard per una 12 fori in Do contralto. Se la tua ocarina è diversa, premi «Correggi diteggiature» e tocca i fori per aprirli o chiuderli. Le modifiche restano salvate su questo dispositivo. Tocca una scheda per sentire la nota.</p>
+  <div class="tbar"><button id="edit" aria-pressed="false">Correggi diteggiature</button><button id="reset">Ripristina quelle standard</button></div>
+  <div class="grid" id="grid"></div>
+  <div class="legend"><span><i style="background:#000"></i>foro chiuso</span><span><i style="background:#fff"></i>foro aperto</span></div>
+</div></section>
+</main>
+
+<script>
+{
+const ALL=['P1','P2','P3','P4','P5','P6','P7','P8','T1','T2'];
+const minus=(...x)=>ALL.filter(k=>!x.includes(k));
+const NOTES=[
+ {id:'A4',l:'A',it:'La',o:-1,f:440,c:[...ALL,'S1','S2']},
+ {id:'B4',l:'B',it:'Si',o:-1,f:493.88,c:[...ALL,'S2']},
+ {id:'C5',l:'C',it:'Do',o:0,f:523.25,c:ALL},
+ {id:'D5',l:'D',it:'Re',o:0,f:587.33,c:minus('P8')},
+ {id:'E5',l:'E',it:'Mi',o:0,f:659.26,c:minus('P7','P8')},
+ {id:'F5',l:'F',it:'Fa',o:0,f:698.46,c:minus('P6','P7','P8')},
+ {id:'G5',l:'G',it:'Sol',o:0,f:783.99,c:['P1','P2','P3','P4','T1','T2']},
+ {id:'A5',l:'A',it:'La',o:0,f:880,c:['P1','P2','P3','T1','T2']},
+ {id:'B5',l:'B',it:'Si',o:0,f:987.77,c:['P1','P3','T1','T2']},
+ {id:'C6',l:'C',it:'Do',o:1,f:1046.5,c:['T1','T2']},
+ {id:'D6',l:'D',it:'Re',o:1,f:1174.66,c:['T2']},
+ {id:'E6',l:'E',it:'Mi',o:1,f:1318.51,c:['T1']},
+ {id:'F6',l:'F',it:'Fa',o:1,f:1396.91,c:[]}
+];
+/* posizioni ricavate dal disegno di riferimento: P1–P4 mano sinistra, P5–P8 mano destra, S sottofori, T pollici */
+const HOLES={P1:[58,252,12.5],P2:[106,233,12.5],P3:[142,195,12.5],P4:[166,150,12.5],P5:[244,201,12.5],P6:[280,156,12.5],P7:[316,112,12.5],P8:[365,74,12.5],S1:[124,255,6],S2:[262,136,6],T1:[166,335,12.5],T2:[280,258,12.5]};
+const BODY='M93 346C86 347 77 347 69 344C61 342 52 337 47 334C42 330 40 327 36 323C33 319 30 315 26 308C23 301 19 290 18 283C16 276 15 272 18 263C20 254 26 236 30 226C35 216 39 208 46 200C52 192 58 185 68 176C78 168 89 158 105 148C121 137 137 126 162 112C187 97 229 73 255 60C281 46 299 37 316 30C333 22 342 19 355 16C368 12 378 9 393 8C408 6 435 7 445 8C452 9 455 13 453 20C451 30 445 42 432 56C409 84 336 162 308 194C281 226 274 236 266 248C259 260 262 258 262 263C261 268 260 271 262 276C263 281 270 289 272 294C274 299 275 299 274 304C272 309 269 316 264 322C260 328 254 335 249 338C244 342 240 344 236 346C232 347 229 347 226 346C223 344 220 342 216 337C211 332 202 320 197 316C192 311 190 310 184 310C178 311 171 313 159 318C147 324 124 337 113 342C102 346 100 346 93 346Z';
+const $=id=>document.getElementById(id), $$=s=>[...document.querySelectorAll(s)];
+const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const DEF=Object.fromEntries(NOTES.map(n=>[n.id,n.c]));
+let fing={...DEF,...load('oca12-fing-v1',{})};
+const st=Object.assign({pool:['C5','D5','E5','F5','G5','A5','B5','C6'],count:4,show:true,auto:false,adv:0,names:'l'},load('oca12-set-v1',{}));
+const gs=Object.assign({n:8,dur:3,show:false,next:true,ref:false,mic:false},load('oca12-game-v1',{}));
+let best=load('oca12-best-v1',{});
+let pool=new Set(st.pool),cur=[],revealed=new Set(),timer=null,editing=false;
+const persist=()=>{save('oca12-set-v1',{...st,pool:[...pool]});save('oca12-game-v1',gs)};
+const OCT=['grave','','acuto'];
+const main=n=>st.names==='it'?n.it:n.l, other=n=>st.names==='it'?n.l:n.it;
+const sub=n=>[other(n),OCT[n.o+1]].filter(Boolean).join(' · ');
+const full=n=>[main(n),OCT[n.o+1]].filter(Boolean).join(' ');
+
+const svg=n=>`<svg viewBox="8 0 456 358" class="oc" role="img" aria-label="Diteggiatura ${full(n)}"><path class="bd" d="${BODY}"/>${
+ Object.entries(HOLES).map(([k,[x,y,r]])=>`<circle cx="${x}" cy="${y}" r="${r}" class="h${k[0]==='S'?' s':''} ${fing[n.id].includes(k)?'cl':'op'}"/>`).join('')}${
+ Object.entries(HOLES).map(([k,[x,y]])=>`<circle class="hit" data-n="${n.id}" data-h="${k}" cx="${x}" cy="${y}" r="${k[0]==='S'?14:22}"/>`).join('')}</svg>`;
+
+/* ---------- audio ---------- */
+let ac;const actx=()=>{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();return ac};
+function tone(f,delay=0,d=.75){
+  try{
+    const a=actx(),t=a.currentTime+delay,g=a.createGain(),o=a.createOscillator(),o2=a.createOscillator(),g2=a.createGain(),l=a.createOscillator(),lg=a.createGain();
+    o.frequency.value=f;o2.frequency.value=f*2;g2.gain.value=.06;l.frequency.value=5.5;lg.gain.value=f*.004;l.connect(lg);lg.connect(o.frequency);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.28,t+.05);g.gain.setValueAtTime(.28,t+d-.15);g.gain.linearRampToValueAtTime(0,t+d);
+    o.connect(g);o2.connect(g2);g2.connect(g);g.connect(a.destination);[o,o2,l].forEach(x=>{x.start(t);x.stop(t+d+.05)});
+  }catch(e){}
+}
+function pick(k){const p=NOTES.filter(n=>pool.has(n.id));const out=[];let last=null;
+  for(let i=0;i<k;i++){let c=p.filter(n=>n.id!==last);if(!c.length)c=p;const n=c[Math.floor(Math.random()*c.length)];out.push(n);last=n.id}return out}
+
+/* ---------- esercizio libero ---------- */
+function renderNotes(){
+  const box=$('notes');
+  if(!cur.length){box.innerHTML='<p class="empty">Premi «Nuove note» per iniziare.</p>';return}
+  box.innerHTML=cur.map((n,i)=>`<article class="nc${st.show||revealed.has(i)?'':' hid'}"><span class="ix">${i+1}</span><h3>${main(n)}<small>${sub(n)}</small></h3><div class="dg">${svg(n)}<button class="rv" data-r="${i}">Mostra diteggiatura</button></div><button class="pl" data-p="${i}">▶ Ascolta</button></article>`).join('');
+}
+function gen(){const prev=cur.at(-1)?.id;let s=pick(st.count);if(s.length>1||s[0]?.id!==prev||pool.size<2)cur=s;else cur=pick(st.count);
+  revealed=new Set();renderNotes();if(st.auto)cur.forEach((n,i)=>tone(n.f,i*.85))}
+function renderCtl(){
+  $('count').innerHTML=[1,2,4,6,8].map(c=>`<button data-c="${c}" aria-pressed="${c===st.count}">${c}</button>`).join('');
+  $$('.pool').forEach(b=>b.innerHTML=NOTES.map(n=>`<button class="chip" data-id="${n.id}" aria-pressed="${pool.has(n.id)}" title="${other(n)}">${full(n)}</button>`).join(''));
+  $$('.names').forEach(b=>b.innerHTML=[['l','A B C'],['it','Do Re Mi']].map(([k,t])=>`<button data-nm="${k}" aria-pressed="${st.names===k}">${t}</button>`).join(''));
+  $('show').checked=st.show;$('auto').checked=st.auto;$('adv').value=String(st.adv);
+  $('gn').value=gs.n;$('gnv').textContent=gs.n;$('gd').value=gs.dur;$('gdv').textContent=gs.dur.toLocaleString('it')+' s';
+  $('gshow').checked=gs.show;$('gnext').checked=gs.next;$('gref').checked=gs.ref;$('gmic').checked=gs.mic;
+  const b=best[gs.n+'@'+gs.dur];$('best').textContent=b?`Con ${gs.n} note a ${gs.dur.toLocaleString('it')} s: ${b} giuste su ${gs.n}.`:'Nessun record ancora con queste impostazioni.';
+}
+function renderGrid(){$('grid').innerHTML=NOTES.map(n=>`<div class="cell" data-cell="${n.id}"><b>${main(n)}</b><span>${sub(n)}</span>${String([...fing[n.id]].sort())!==String([...DEF[n.id]].sort())?' <span class="mod">modificata</span>':''}${svg(n)}</div>`).join('')}
+function setTimer(){clearInterval(timer);timer=null;if(st.adv>0)timer=setInterval(()=>{if(view==='libero')gen()},st.adv*1000)}
+
+/* ---------- microfono ---------- */
+let mic=null;
+async function micOn(){
+  if(mic)return true;
+  try{const a=actx();const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    const an=a.createAnalyser();an.fftSize=2048;a.createMediaStreamSource(s).connect(an);mic={s,an,buf:new Float32Array(2048)};return true}
+  catch(e){return false}
+}
+function micOff(){if(mic){mic.s.getTracks().forEach(t=>t.stop());mic=null}}
+function pitch(){
+  const x=mic.buf;mic.an.getFloatTimeDomainData(x);const sr=ac.sampleRate,W=1024,maxL=Math.ceil(sr/380),minL=Math.floor(sr/1700);
+  let e=0;for(let i=0;i<W;i++)e+=x[i]*x[i];if(Math.sqrt(e/W)<.012)return 0;
+  const d=new Float32Array(maxL+2);let run=0;d[0]=1;
+  for(let l=1;l<=maxL+1;l++){let s=0;for(let i=0;i<W;i++){const t=x[i]-x[i+l];s+=t*t}run+=s;d[l]=s*l/(run||1)}
+  for(let l=minL;l<=maxL;l++){if(d[l]<.12){while(l<maxL&&d[l+1]<d[l])l++;const a=d[l-1],b=d[l],c=d[l+1],den=a-2*b+c;return sr/(l+(den?(a-c)/(2*den):0))}}
+  return 0;
+}
+const CH=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],CHI=['Do','Do#','Re','Re#','Mi','Fa','Fa#','Sol','Sol#','La','La#','Si'];
+const nameOf=f=>{const m=Math.round(69+12*Math.log2(f/440));return (st.names==='it'?CHI:CH)[(m%12+12)%12]};
+
+/* ---------- gioco ---------- */
+const G={st:'idle',seq:[],i:0,t0:0,raf:0,held:[],res:[],mic:false,refUntil:0,cdT:0};
+const play=$('play');
+function gIdle(msg=''){
+  G.st='idle';play.classList.remove('good');
+  play.innerHTML=`<div class="ptop"><span>Gioco a tempo</span><span>${gs.n} note · ${gs.dur.toLocaleString('it')} s</span></div>
+  <div class="big" style="font-size:64px;margin-top:18px">Pronto?</div>
+  <p class="bsub" style="margin:10px 0 0">Le note compaiono una alla volta. Suonale prima che scada il tempo.</p>
+  ${msg?`<p class="bsub" style="color:var(--ko)">${msg}</p>`:''}
+  <div class="pbtn"><button class="main" data-g="start">Inizia</button></div>`;
+}
+async function gStart(same){
+  cancelAnimationFrame(G.raf);
+  if(!same||!G.seq.length)G.seq=pick(gs.n);
+  G.res=G.seq.map(()=>null);G.held=G.seq.map(()=>0);G.mic=false;
+  if(gs.mic){G.mic=await micOn();if(!G.mic){gIdle('Microfono non disponibile: qui nella pagina di Claude è bloccato, nella versione installata sul telefono funziona. Togli la spunta per giocare segnando tu le note.');return}}
+  G.st='cd';let k=3;
+  const tick=()=>{if(G.st!=='cd')return;if(k===0){gNote(0);return}
+    play.innerHTML=`<div class="ptop"><span>Preparati</span><span></span></div><div class="cd">${k}</div><div class="pbtn"><button data-g="stop">Interrompi</button></div>`;k--;G.cdT=setTimeout(tick,700)};
+  tick();
+}
+function gNote(i){
+  G.st='play';G.i=i;const n=G.seq[i],nx=G.seq[i+1];play.classList.remove('good');
+  play.innerHTML=`<div class="ptop"><span><b>${i+1}</b> / ${G.seq.length}</span><span>${gs.next&&nx?'Poi: '+full(nx):''}</span></div>
+  <div class="big">${main(n)}</div><div class="bsub">${sub(n)}</div>
+  <div class="pdg">${gs.show?svg(n):'<div class="ph">Diteggiatura nascosta</div>'}</div>
+  <div class="bar"><i id="gbar"></i></div>
+  ${G.mic?'<div class="tun" id="tun"><span class="dot"></span><span>In ascolto…</span></div>':''}
+  <div class="pbtn"><button data-g="stop">Interrompi</button></div>`;
+  if(gs.ref){tone(n.f,0,.6);G.refUntil=performance.now()+750}else G.refUntil=0;
+  G.t0=performance.now();let lastT=G.t0;
+  const bar=$('gbar'),tun=$('tun');
+  const frame=now=>{
+    if(G.st!=='play')return;
+    const el=(now-G.t0)/1000,dt=(now-lastT)/1000;lastT=now;
+    bar.style.transform=`scaleX(${Math.max(0,1-el/gs.dur)})`;
+    if(G.mic&&now>G.refUntil){
+      const f=pitch();
+      if(f){const c=1200*Math.log2(f/n.f),ok=Math.abs(c)<50;
+        if(ok)G.held[i]+=dt;
+        const done=G.held[i]>=.2;if(done)play.classList.add('good');
+        tun.innerHTML=`<span class="dot" style="background:${ok?'var(--ok)':'var(--acc)'}"></span><span class="${done?'ok':''}">${done?'Presa!':'Senti: '+nameOf(f)+(Math.abs(c)<150?` ${c>0?'+':''}${Math.round(c)} cent`:'')}</span>`;
+      }
+    }
+    if(el>=gs.dur){if(G.mic)G.res[i]=G.held[i]>=.2;i+1<G.seq.length?gNote(i+1):gEnd();return}
+    G.raf=requestAnimationFrame(frame);
+  };
+  G.raf=requestAnimationFrame(frame);
+}
+function gEnd(){
+  G.st='end';micOff();play.classList.remove('good');
+  const marked=G.res.every(r=>r!==null),sc=G.res.filter(Boolean).length,key=gs.n+'@'+gs.dur;
+  if(marked&&sc>(best[key]||0)){best[key]=sc;save('oca12-best-v1',best);renderCtl()}
+  play.innerHTML=`<div class="ptop"><span>Fine</span><span>${gs.n} note · ${gs.dur.toLocaleString('it')} s</span></div>
+  ${marked?`<div class="score">${sc} / ${G.seq.length}</div><div class="bsub">${sc===G.seq.length?'Tutte giuste!':'note giuste'}</div>`
+  :`<div class="score" style="font-size:32px">Com'è andata?</div><div class="bsub">Tocca ogni nota per segnarla giusta o sbagliata.</div>`}
+  <div class="res">${G.seq.map((n,i)=>`<div class="rc ${G.res[i]===true?'y':G.res[i]===false?'n':''}"><b>${main(n)}</b><small>${OCT[n.o+1]||'&nbsp;'}</small><div class="dg" style="margin:2px 0">${svg(n)}</div><button data-mk="${i}">${G.res[i]===true?'Giusta':G.res[i]===false?'Sbagliata':'Segna'}</button></div>`).join('')}</div>
+  <div class="pbtn"><button class="main" data-g="again">Rigioca la stessa sequenza</button><button data-g="new">Nuova partita</button></div>`;
+}
+function gStop(){clearTimeout(G.cdT);cancelAnimationFrame(G.raf);micOff();gIdle()}
+
+/* ---------- viste ---------- */
+let view='libero';
+function show(v){view=v;['libero','gioco','tavola'].forEach(x=>$('v-'+x).hidden=x!==v);
+  $$('.nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v));
+  $('hint').innerHTML=v==='gioco'?'Scegli quante note e per quanto tempo restano a schermo, poi premi <kbd>Spazio</kbd> o «Inizia». <kbd>Esc</kbd> interrompe.':v==='tavola'?'Tutte le diteggiature: tocca una scheda per sentire la nota.':'Premi <kbd>Spazio</kbd> o «Nuove note», suona quello che esce e controlla con la diteggiatura o con il suono di riferimento. <kbd>M</kbd> mostra o nasconde le diteggiature.';
+  if(v!=='gioco'&&G.st!=='idle'&&G.st!=='end')gStop();
+}
+document.querySelector('.nav').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)show(b.dataset.v)});
+
+/* ---------- eventi ---------- */
+const rerenderAll=()=>{renderCtl();renderNotes();renderGrid();if(G.st==='idle')gIdle();else if(G.st==='end')gEnd()};
+$('go').addEventListener('click',gen);
+$('notes').addEventListener('click',e=>{const r=e.target.closest('[data-r]'),p=e.target.closest('[data-p]');
+  if(r){revealed.add(+r.dataset.r);renderNotes()}if(p)tone(cur[+p.dataset.p].f)});
+$('count').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;st.count=+b.dataset.c;persist();renderCtl();gen()});
+document.addEventListener('click',e=>{
+  const c=e.target.closest('.pool [data-id]'),nm=e.target.closest('[data-nm]'),pr=e.target.closest('[data-pre]');
+  if(c){const id=c.dataset.id;if(pool.has(id)){if(pool.size>1)pool.delete(id)}else pool.add(id);persist();renderCtl()}
+  if(nm){st.names=nm.dataset.nm;persist();rerenderAll()}
+  if(pr){const k=pr.dataset.pre;pool=new Set(k==='base'?['C5','D5','E5','F5','G5','A5','B5','C6']:k==='mid'?NOTES.slice(2).map(n=>n.id):NOTES.map(n=>n.id));persist();renderCtl()}
+});
+$('show').addEventListener('change',e=>{st.show=e.target.checked;persist();renderNotes()});
+$('auto').addEventListener('change',e=>{st.auto=e.target.checked;persist()});
+$('adv').addEventListener('change',e=>{st.adv=+e.target.value;persist();setTimer()});
+$('gn').addEventListener('input',e=>{gs.n=+e.target.value;persist();renderCtl();if(G.st==='idle')gIdle()});
+$('gd').addEventListener('input',e=>{gs.dur=+e.target.value;persist();renderCtl();if(G.st==='idle')gIdle()});
+[['gshow','show'],['gnext','next'],['gref','ref'],['gmic','mic']].forEach(([id,k])=>$(id).addEventListener('change',e=>{gs[k]=e.target.checked;persist()}));
+play.addEventListener('click',e=>{
+  const g=e.target.closest('[data-g]'),mk=e.target.closest('[data-mk]');
+  if(g){const a=g.dataset.g;if(a==='start'||a==='new')gStart(false);else if(a==='again')gStart(true);else if(a==='stop')gStop()}
+  if(mk){const i=+mk.dataset.mk;G.res[i]=G.res[i]===true?false:G.res[i]===false?null:true;gEnd()}
+});
+$('edit').addEventListener('click',()=>{editing=!editing;$('edit').setAttribute('aria-pressed',editing);$('edit').textContent=editing?'Fine correzioni':'Correggi diteggiature';$('tabwrap').classList.toggle('edit',editing)});
+$('reset').addEventListener('click',()=>{fing={...DEF};save('oca12-fing-v1',{});rerenderAll()});
+$('grid').addEventListener('click',e=>{
+  const h=e.target.closest('.hit'),cell=e.target.closest('[data-cell]');
+  if(!editing||!h){if(cell&&!editing)tone(NOTES.find(n=>n.id===cell.dataset.cell).f);return}
+  const id=h.dataset.n,k=h.dataset.h,s=new Set(fing[id]);s.has(k)?s.delete(k):s.add(k);fing[id]=[...s];
+  const diff={};for(const n of NOTES)if(String([...fing[n.id]].sort())!==String([...DEF[n.id]].sort()))diff[n.id]=fing[n.id];
+  save('oca12-fing-v1',diff);renderGrid();renderNotes();
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&view==='gioco'&&(G.st==='play'||G.st==='cd')){gStop();return}
+  if(e.target.closest('input,select,button,textarea'))return;
+  if(e.code==='Space'){e.preventDefault();if(view==='libero')gen();else if(view==='gioco'&&(G.st==='idle'||G.st==='end'))gStart(false)}
+  else if((e.key==='m'||e.key==='M')&&view==='libero'){st.show=!st.show;persist();renderCtl();renderNotes()}
+});
+if(location.hash==='#gioco'||location.hash==='#tavola')show(location.hash.slice(1));
+renderCtl();renderGrid();gen();setTimer();gIdle();
+if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
