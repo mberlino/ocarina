@@ -1,4 +1,4 @@
-const CACHE='ocarina-v7';
+const CACHE='ocarina-v9';
 const FILES=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(CACHE).then(c=>Promise.all(FILES.map(f=>

@@ -103,7 +103,7 @@ select{font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:1px
   <div class="grp" style="grid-column:1/-1">
     <h2>Note da estrarre (valgono anche per il gioco)</h2>
     <div class="chips pool"></div>
-    <div class="pre"><button data-pre="base">Do–Do (ottava base)</button><button data-pre="mid">Do–Fa acuto (senza sottofori)</button><button data-pre="all">Tutte</button></div>
+    <div class="pre"><button data-pre="base">Do–Do (ottava base)</button><button data-pre="mid">Do–Fa acuto (senza sottofori)</button><button data-pre="nat">Tutte le naturali</button><button data-pre="all">Tutte, con i diesis</button></div>
   </div>
 </div></section>
 </main>
@@ -157,7 +157,7 @@ select{font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:1px
   <div class="grp" style="grid-column:1/-1">
     <h2>Note da estrarre</h2>
     <div class="chips pool"></div>
-    <div class="pre"><button data-pre="base">Do–Do (ottava base)</button><button data-pre="mid">Do–Fa acuto (senza sottofori)</button><button data-pre="all">Tutte</button></div>
+    <div class="pre"><button data-pre="base">Do–Do (ottava base)</button><button data-pre="mid">Do–Fa acuto (senza sottofori)</button><button data-pre="nat">Tutte le naturali</button><button data-pre="all">Tutte, con i diesis</button></div>
   </div>
 </div></section>
 </main>
@@ -171,6 +171,8 @@ select{font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:1px
 .pal{display:flex;flex-wrap:wrap;gap:6px}
 .pal button{background:var(--oc);color:#fff;font-weight:800;padding:0 12px;min-width:52px}
 .pal button.rest{background:var(--mute)}
+.pal button.sh{background:#1b3fae}
+.chip.sh{font-size:15px}
 .tool{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:44px}
 .tool .lab{font-weight:800;color:var(--mute);margin-right:4px}
 .tool button:disabled{opacity:.4;cursor:default}
@@ -255,19 +257,28 @@ const ALL=['P1','P2','P3','P4','P5','P6','P7','P8','T1','T2'];
 const minus=(...x)=>ALL.filter(k=>!x.includes(k));
 const NOTES=[
  {id:'A4',l:'A',it:'La',o:-1,f:440,c:[...ALL,'S1','S2']},
+ {id:'A#4',l:'A#',it:'La#',fl:'Bb',fi:'Si♭',o:-1,f:466.16,c:[...ALL,'S1']},
  {id:'B4',l:'B',it:'Si',o:-1,f:493.88,c:[...ALL,'S2']},
  {id:'C5',l:'C',it:'Do',o:0,f:523.25,c:ALL},
+ {id:'C#5',l:'C#',it:'Do#',fl:'Db',fi:'Re♭',o:0,f:554.37,c:[...minus('P8'),'S2']},
  {id:'D5',l:'D',it:'Re',o:0,f:587.33,c:minus('P8')},
+ {id:'D#5',l:'D#',it:'Re#',fl:'Eb',fi:'Mi♭',o:0,f:622.25,c:[...minus('P7','P8'),'S2']},
  {id:'E5',l:'E',it:'Mi',o:0,f:659.26,c:minus('P7','P8')},
  {id:'F5',l:'F',it:'Fa',o:0,f:698.46,c:minus('P6','P7','P8')},
+ {id:'F#5',l:'F#',it:'Fa#',fl:'Gb',fi:'Sol♭',o:0,f:739.99,c:['P1','P2','P3','P4','P7','T1','T2']},
  {id:'G5',l:'G',it:'Sol',o:0,f:783.99,c:['P1','P2','P3','P4','T1','T2']},
+ {id:'G#5',l:'G#',it:'Sol#',fl:'Ab',fi:'La♭',o:0,f:830.61,c:['P1','P2','P4','P7','T1','T2']},
  {id:'A5',l:'A',it:'La',o:0,f:880,c:['P1','P2','P4','T1','T2']},
+ {id:'A#5',l:'A#',it:'La#',fl:'Bb',fi:'Si♭',o:0,f:932.33,c:['P1','P4','P7','T1','T2']},
  {id:'B5',l:'B',it:'Si',o:0,f:987.77,c:['P1','P4','T1','T2']},
  {id:'C6',l:'C',it:'Do',o:1,f:1046.5,c:['P4','T1','T2']},
+ {id:'C#6',l:'C#',it:'Do#',fl:'Db',fi:'Re♭',o:1,f:1108.73,c:['P4','P7','T2']},
  {id:'D6',l:'D',it:'Re',o:1,f:1174.66,c:['P4','T2']},
+ {id:'D#6',l:'D#',it:'Re#',fl:'Eb',fi:'Mi♭',o:1,f:1244.51,c:['P4','P7']},
  {id:'E6',l:'E',it:'Mi',o:1,f:1318.51,c:['P4']},
  {id:'F6',l:'F',it:'Fa',o:1,f:1396.91,c:[]}
 ];
+const NAT=NOTES.filter(n=>!n.fl).map(n=>n.id);
 /* posizioni ricavate dal disegno di riferimento: P1–P4 mano sinistra, P5–P8 mano destra, S sottofori, T pollici */
 const HOLES={P1:[58,252,12.5],P2:[106,233,12.5],P3:[142,195,12.5],P4:[166,150,12.5],P5:[244,201,12.5],P6:[280,156,12.5],P7:[316,112,12.5],P8:[365,74,12.5],S1:[124,255,6],S2:[262,136,6],T1:[166,335,12.5],T2:[280,258,12.5]};
 const BODY='M93 346C86 347 77 347 69 344C61 342 52 337 47 334C42 330 40 327 36 323C33 319 30 315 26 308C23 301 19 290 18 283C16 276 15 272 18 263C20 254 26 236 30 226C35 216 39 208 46 200C52 192 58 185 68 176C78 168 89 158 105 148C121 137 137 126 162 112C187 97 229 73 255 60C281 46 299 37 316 30C333 22 342 19 355 16C368 12 378 9 393 8C408 6 435 7 445 8C452 9 455 13 453 20C451 30 445 42 432 56C409 84 336 162 308 194C281 226 274 236 266 248C259 260 262 258 262 263C261 268 260 271 262 276C263 281 270 289 272 294C274 299 275 299 274 304C272 309 269 316 264 322C260 328 254 335 249 338C244 342 240 344 236 346C232 347 229 347 226 346C223 344 220 342 216 337C211 332 202 320 197 316C192 311 190 310 184 310C178 311 171 313 159 318C147 324 124 337 113 342C102 346 100 346 93 346Z';
@@ -285,7 +296,8 @@ const OCT=['grave','','acuto'];
 const REST={id:'R',l:'Pausa',it:'Pausa',o:0,f:0,rest:true};
 const byId=id=>id==='R'?REST:NOTES.find(n=>n.id===id);
 const main=n=>n.rest?'Pausa':st.names==='it'?n.it:n.l, other=n=>n.rest?'':st.names==='it'?n.l:n.it;
-const sub=n=>[other(n),OCT[n.o+1]].filter(Boolean).join(' · ');
+const flat=n=>n.fl?(st.names==='it'?n.fi:n.fl):'';
+const sub=n=>[other(n),flat(n),OCT[n.o+1]].filter(Boolean).join(' · ');
 const full=n=>[main(n),OCT[n.o+1]].filter(Boolean).join(' ');
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=x=>x.toLocaleString('it',{maximumFractionDigits:2});
@@ -317,7 +329,7 @@ function gen(){const prev=cur.at(-1)?.id;let s=pick(st.count);if(s.length>1||s[0
   revealed=new Set();renderNotes();if(st.auto)cur.forEach((n,i)=>tone(n.f,i*.85))}
 function renderCtl(){
   $('count').innerHTML=[1,2,4,6,8].map(c=>`<button data-c="${c}" aria-pressed="${c===st.count}">${c}</button>`).join('');
-  $$('.pool').forEach(b=>b.innerHTML=NOTES.map(n=>`<button class="chip" data-id="${n.id}" aria-pressed="${pool.has(n.id)}" title="${other(n)}">${full(n)}</button>`).join(''));
+  $$('.pool').forEach(b=>b.innerHTML=NOTES.map(n=>`<button class="chip${n.fl?' sh':''}" data-id="${n.id}" aria-pressed="${pool.has(n.id)}" title="${other(n)}">${full(n)}</button>`).join(''));
   $$('.names').forEach(b=>b.innerHTML=[['l','A B C'],['it','Do Re Mi']].map(([k,t])=>`<button data-nm="${k}" aria-pressed="${st.names===k}">${t}</button>`).join(''));
   $('show').checked=st.show;$('auto').checked=st.auto;$('adv').value=String(st.adv);
   $('gn').value=gs.n;$('gnv').textContent=gs.n;$('gd').value=gs.dur;$('gdv').textContent=fmt(gs.dur)+' s';
@@ -430,6 +442,11 @@ const blab=b=>(BEATS.find(x=>x[0]===b)||[0,fmt(b)])[1];
 const ss=Object.assign({show:true,step:false,mic:false,cur:''},load('oca12-songset-v1',{}));
 const SAMPLE={id:'esempio',title:'Inno alla gioia (esempio)',bpm:100,notes:'E5 E5 F5 G5 G5 F5 E5 D5 C5 C5 D5 E5 E5:1.5 D5:.5 D5:2 E5 E5 F5 G5 G5 F5 E5 D5 C5 C5 D5 E5 D5:1.5 C5:.5 C5:2'.split(' ').map(t=>{const[a,b]=t.split(':');return{id:a,b:b?+b:1}})};
 let songs=load('oca12-songs-v1',null);if(!Array.isArray(songs)||!songs.length)songs=[SAMPLE];
+/* canzoni incluse nell'app: compaiono una volta sola, e se le elimini non tornano */
+const BUNDLED=[SAMPLE,{id:'jingle-bells',title:'Jingle Bells (ritornello)',bpm:120,notes:'E5 E5 E5:2 E5 E5 E5:2 E5 G5 C5:1.5 D5:0.5 E5:4 F5 F5 F5:1.5 F5:0.5 F5 E5 E5 E5:0.5 E5:0.5 E5 D5 D5 E5 D5:2 G5:2 E5 E5 E5:2 E5 E5 E5:2 E5 G5 C5:1.5 D5:0.5 E5:4 F5 F5 F5:1.5 F5:0.5 F5 E5 E5 E5:0.5 E5:0.5 G5 G5 F5 D5 C5:4'.split(' ').map(t=>{const[a,b]=t.split(':');return{id:a,b:b?+b:1}})}];
+{const seen=new Set(load('oca12-bundled-v1',[]));if(!seen.size)songs.forEach(x=>x.id==='esempio'&&seen.add('esempio'));
+ for(const x of BUNDLED)if(!seen.has(x.id)){if(!songs.some(y=>y.id===x.id||(y.title===x.title&&JSON.stringify(y.notes)===JSON.stringify(x.notes))))songs.push(JSON.parse(JSON.stringify(x)));seen.add(x.id)}
+ save('oca12-bundled-v1',[...seen]);save('oca12-songs-v1',songs)}
 let sel=-1,sdur=1,undo=[],prev={bus:null,t:[]},delArm=0;
 const cs=()=>songs.find(s=>s.id===ss.cur)||songs[0];
 const saveSongs=()=>{save('oca12-songs-v1',songs);save('oca12-songset-v1',ss)};
@@ -467,7 +484,7 @@ function renderSongs(){
   $('sbpm').value=s.bpm;$('sbpmv').textContent=s.bpm+' bpm';
   const cb=sel>=0?s.notes[sel].b:sdur;
   $('sdur').innerHTML=BEATS.map(([b,t])=>`<button data-b="${b}" aria-pressed="${b===cb}">${t}</button>`).join('');
-  $('spal').innerHTML=NOTES.map(n=>`<button data-add="${n.id}">${full(n)}</button>`).join('')+'<button class="rest" data-add="R">Pausa</button>';
+  $('spal').innerHTML=NOTES.map(n=>`<button data-add="${n.id}"${n.fl?' class="sh"':''} title="${esc(sub(n))}">${full(n)}</button>`).join('')+'<button class="rest" data-add="R">Pausa</button>';
   $('sinfo').textContent=sel>=0?`Nota ${sel+1} selezionata: le nuove note vanno dopo questa.`:'Le nuove note vanno in fondo. Tocca una nota per selezionarla.';
   $$('#stool [data-t]').forEach(b=>{const t=b.dataset.t;b.disabled=t==='undo'?!undo.length:sel<0||(t==='left'&&sel===0)||(t==='right'&&sel===s.notes.length-1)});
   $('sdel').textContent=delArm?'Conferma eliminazione':'Elimina';$('sdel').classList.toggle('warn',!!delArm);
@@ -566,7 +583,7 @@ document.addEventListener('click',e=>{
   const c=e.target.closest('.pool [data-id]'),nm=e.target.closest('[data-nm]'),pr=e.target.closest('[data-pre]');
   if(c){const id=c.dataset.id;if(pool.has(id)){if(pool.size>1)pool.delete(id)}else pool.add(id);persist();renderCtl()}
   if(nm){st.names=nm.dataset.nm;persist();rerenderAll()}
-  if(pr){const k=pr.dataset.pre;pool=new Set(k==='base'?['C5','D5','E5','F5','G5','A5','B5','C6']:k==='mid'?NOTES.slice(2).map(n=>n.id):NOTES.map(n=>n.id));persist();renderCtl()}
+  if(pr){const k=pr.dataset.pre;pool=new Set(k==='base'?['C5','D5','E5','F5','G5','A5','B5','C6']:k==='mid'?NAT.filter(id=>!/4$/.test(id)):k==='nat'?NAT:NOTES.map(n=>n.id));persist();renderCtl()}
 });
 $('show').addEventListener('change',e=>{st.show=e.target.checked;persist();renderNotes()});
 $('auto').addEventListener('change',e=>{st.auto=e.target.checked;persist()});
